@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://gray.sparehr.com/sitemap.xml

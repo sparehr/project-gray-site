@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Gray Helper Team: Project Gray for kids</title>
+<meta name="description" content="How an AI answers really big questions: one giant job split into tiny jobs for a team of helpers who all work at the same time, explained for a 10-year-old.">
+<link rel="canonical" href="https://gray.sparehr.com/kids.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Project Gray">
+<meta property="og:title" content="The Gray Helper Team: Project Gray for kids">
+<meta property="og:description" content="How an AI answers really big questions: one giant job split into tiny jobs for a team of helpers who all work at the same time, explained for a 10-year-old.">
+<meta property="og:url" content="https://gray.sparehr.com/kids.html">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap">
+<style>
+/* Layout: a graph-paper science notebook; one column of "pages", each a step in the story */
+:root{
+  --bg:#eef5fb; --grid:#d6e6f3; --paper:#ffffff; --ink:#1d2b4a; --soft:#56627d;
+  --sun:#ffc23d; --coral:#ff6b57; --leaf:#22a06b; --sky:#2f7fe0; --line:#c9d7e6;
+  --display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111a2e; --grid:#1b2742; --paper:#18233d; --ink:#eaf0fb; --soft:#a6b2cc;
+  --sun:#ffcc55; --coral:#ff8573; --leaf:#3ccf8e; --sky:#6aa8ff; --line:#2c3a5c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111a2e; --grid:#1b2742; --paper:#18233d; --ink:#eaf0fb; --soft:#a6b2cc;
+  --sun:#ffcc55; --coral:#ff8573; --leaf:#3ccf8e; --sky:#6aa8ff; --line:#2c3a5c; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.55;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px;}
+.wrap{max-width:820px;margin:0 auto;padding-block:40px 64px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:28px}
+h1,h2{font-family:var(--display);line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.4rem,7vw,3.8rem);font-weight:800}
+h2{font-size:clamp(1.6rem,4.5vw,2.2rem);font-weight:800}
+p{margin:0;max-width:62ch}
+.hero{display:flex;flex-direction:column;gap:14px;padding-block:8px}
+.hero .tag{font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.8rem;color:var(--sky)}
+.hero p{font-size:1.2rem;color:var(--soft)}
+.hl{background:linear-gradient(transparent 60%,var(--sun) 60%);padding:0 .1em}
+.page{background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:26px;display:flex;flex-direction:column;gap:16px}
+.step{font-family:var(--display);font-weight:800;font-size:.95rem;color:var(--coral);letter-spacing:.04em}
+.row{display:flex;gap:18px;flex-wrap:wrap}
+.row>*{flex:1 1 220px;min-width:0}
+.mini{border:2px dashed var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.mini b{font-family:var(--display);font-size:1.15rem}
+.mini span{color:var(--soft);font-size:.98rem}
+button{font:800 1rem var(--body);background:var(--sky);color:#fff;border:0;border-radius:999px;padding:12px 22px;cursor:pointer;align-self:flex-start}
+button:hover{filter:brightness(1.08)}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+/* race */
+.lane{display:flex;flex-direction:column;gap:6px}
+.lane .lbl{display:flex;justify-content:space-between;gap:10px;font-weight:800;flex-wrap:wrap}
+.lane .lbl em{font-style:normal;color:var(--soft);font-variant-numeric:tabular-nums}
+.track{height:22px;border-radius:999px;background:var(--grid);overflow:hidden}
+.fill{height:100%;width:0;border-radius:999px}
+.f1{background:var(--coral)} .f2{background:var(--leaf)}
+.dots{display:grid;grid-template-columns:repeat(20,1fr);gap:5px;max-width:420px}
+.dots i{aspect-ratio:1;border-radius:50%;background:var(--grid);transition:background .2s}
+.dots i.on{background:var(--leaf)}
+.note{font-size:.92rem;color:var(--soft)}
+
+.diagram{overflow-x:auto}
+.diagram svg{display:block;width:100%;min-width:480px;height:auto}
+.diagram text{font-family:var(--body);font-weight:800;font-size:15px}
+.edge{stroke:var(--line);stroke-width:2.5;transition:stroke .2s,opacity .2s}
+.edge.hot{stroke:var(--sky);stroke-width:4}
+.dim .edge:not(.hot){opacity:.25}
+.node{cursor:pointer}
+/* results */
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;gap:4px 10px;align-items:center}
+.bar .name{grid-column:1/3;font-weight:600}
+.bar .t{height:18px;background:var(--grid);border-radius:999px;overflow:hidden}
+.bar .t div{height:100%;border-radius:999px;background:var(--sky)}
+.bar.best .t div{background:var(--leaf)}
+.bar .n{font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.big{font-family:var(--display);font-size:2.6rem;font-weight:800;color:var(--leaf);line-height:1}
+.callout{border-left:6px solid var(--sun);padding:6px 0 6px 14px}
+/* colored checkers */
+.c-red{border-color:var(--coral);border-style:solid}
+.c-green{border-color:var(--leaf);border-style:solid}
+.c-blue{border-color:var(--sky);border-style:solid}
+.c-white{border-color:var(--soft);border-style:solid}
+/* hallway */
+.hall{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-width:520px}
+.room{border:2px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;gap:2px;transition:opacity .25s,border-color .25s,background .25s}
+.room b{font-family:var(--display);font-size:1.05rem}
+.room span{color:var(--soft);font-size:.95rem}
+.room.lit{border-color:var(--leaf);background:color-mix(in srgb,var(--leaf) 12%,transparent)}
+.room.door{border-style:dashed;border-color:var(--coral)}
+.room.door.open{border-color:var(--leaf)}
+.room.off{opacity:.35}
+footer{color:var(--soft);font-size:.9rem;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<style>.sitenav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:18px;font-family:var(--mono,ui-monospace,monospace);font-size:13px}.sitenav a{text-decoration:none}.sitenav a:hover{text-decoration:underline}</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="sitenav" aria-label="Site"><a href="./">← Project Gray</a><a href="https://sparehr.com/">Spare Hour</a></nav>
+
+<header class="hero">
+  <span class="tag">A computer project, explained</span>
+  <h1>The Gray <span class="hl">Helper Team</span></h1>
+  <p>We're teaching an AI to answer really big questions by turning one giant job into lots of tiny jobs, and handing them to a team of helpers who all work at the same time.</p>
+</header>
+
+<section class="page">
+  <span class="step">The problem</span>
+  <h2>Some questions are way too big for one reader</h2>
+  <p>Imagine someone asks: <b>"Find every mistake in this whole library."</b> If one person reads every book, one after another, it takes forever. They also get tired, and tired readers miss things.</p>
+  <p>Computer programs are like that library. A big program can have hundreds of files, and we want to find the bugs (the mistakes) hiding inside.</p>
+</section>
+
+<section class="page">
+  <span class="step">The trick</span>
+  <h2>Split it up, and send out the helpers</h2>
+  <div class="row">
+    <div class="mini"><b>The conductor</b><span>The main AI is like the conductor of an orchestra. It doesn't play every instrument. It plans and tells everyone what to do.</span></div>
+    <div class="mini"><b>The helpers</b><span>Each helper gets one small job, like "read this one file and answer this one question." Nothing else.</span></div>
+    <div class="mini"><b>The notebook</b><span>When the work is done, we write what we learned in a notebook so we remember it next time.</span></div>
+  </div>
+  <p>Here's the cool part. Press the button to race <b>one helper doing 80 jobs</b> against <b>80 helpers doing one job each</b>.</p>
+  <button id="race" type="button">Start the race</button>
+  <div class="lane">
+    <div class="lbl"><span>1 helper, one job after another</span><em id="t1">0 s</em></div>
+    <div class="track"><div class="fill f1" id="f1"></div></div>
+  </div>
+  <div class="lane">
+    <div class="lbl"><span>80 helpers, all at once</span><em id="t2">0 s</em></div>
+    <div class="track"><div class="fill f2" id="f2"></div></div>
+  </div>
+  <div class="dots" id="dots" aria-hidden="true"></div>
+  <p class="note">The race is sped up 40 times so you don't have to wait. In our real test, 80 helpers finished in 15½ seconds. One helper alone needs at least 8 seconds per job, so 80 jobs would take more than 10 minutes.</p>
+</section>
+
+<section class="page">
+  <span class="step">Checking the work</span>
+  <h2>Helpers can be wrong, so we double-check</h2>
+  <p>Sometimes a helper says "I found a bug!" and it isn't really a bug. So we have <b>checkers</b>. A checker looks at what the helper said and asks: "Is that true? Show me where."</p>
+  <p>The important answers always get checked before we believe them.</p>
+</section>
+
+<section class="page">
+  <span class="step">Going back again</span>
+  <h2>One trip finds some bugs. More trips find more.</h2>
+  <p>It's like fishing in a big lake. Each trip catches different fish. When we sent the helpers over the same code 8 times, no single trip found more than 34 bugs, but all 8 trips together found 79 different ones.</p>
+  <div class="row">
+    <div class="mini"><span class="big" style="color:var(--sky)">34</span><b>best single trip</b></div>
+    <div class="mini"><span class="big">79</span><b>after 8 trips</b></div>
+  </div>
+</section>
+
+<section class="page">
+  <span class="step">Real bugs, real fixes</span>
+  <h2>The helpers' bug reports went to the real team</h2>
+  <div class="row">
+    <div class="mini"><span class="big" style="color:var(--sky)">1,190</span><b>bug reports written</b><span>Each one says where the bug is, how it happens and how to fix it.</span></div>
+    <div class="mini"><span class="big">193</span><b>already fixed</b><span>By the people who look after the code.</span></div>
+    <div class="mini"><span class="big" style="color:var(--coral)">4</span><b>"we meant it that way"</b><span>Out of 197 reports the team has closed, only 4 weren't real bugs.</span></div>
+  </div>
+  <p>The helpers can fix bugs too. We gave 12 small bugs to 12 helpers. Each one wrote a test, fixed the code and showed the test passing. At first, 11 of the 12 fixes were right. We worked out why the wrong one was wrong, and the next time all 12 were right.</p>
+  <p>This week the helpers fixed <b>10 more</b> bugs from their own reports. Every fix had to prove itself with a test and get checked. All 10 fixes were accepted by the people who look after the code, and the whole job cost about <b>20 cents</b>.</p>
+  <p>We keep score. So far the helpers' fixes are in the real code for <b>17 bugs</b>, <b>12 more</b> are waiting to be checked, and <b>none</b> has come back broken.</p>
+</section>
+
+<footer>Made for a 10-year-old scientist. Every number here comes from our real tests.</footer>
+</div>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // dots
+  var dots = document.getElementById('dots');
+  for (var i=0;i<80;i++) dots.appendChild(document.createElement('i'));
+  var dotEls = dots.children;
+  // race: real times, shown sped up 40x
+  var SPEED=40, T1=640, T2=15.5, raf=null;
+  function fmt(s){ if (s<60) return Math.round(s)+' s'; var m=Math.floor(s/60), r=Math.round(s%60); return m+' min '+r+' s'; }
+  function draw(real){
+    var a=Math.min(real/T1,1), b=Math.min(real/T2,1);
+    document.getElementById('f1').style.width=(a*100)+'%';
+    document.getElementById('f2').style.width=(b*100)+'%';
+    document.getElementById('t1').textContent = a>=1 ? 'done: '+fmt(T1) : fmt(real);
+    document.getElementById('t2').textContent = b>=1 ? 'done: '+fmt(T2) : fmt(real);
+    for (var k=0;k<80;k++) dotEls[k].classList.toggle('on', b>=1 || k < Math.floor(b*80));
+  }
+  document.getElementById('race').addEventListener('click', function(){
+    cancelAnimationFrame(raf);
+    if (reduce){ draw(T1); return; }
+    var start=performance.now();
+    (function tick(now){
+      var real=(now-start)/1000*SPEED; draw(real);
+      if (real<T1) raf=requestAnimationFrame(tick);
+    })(start);
+  });
+  draw(0);
+
+})();
+</script>
+</body>
+</html>

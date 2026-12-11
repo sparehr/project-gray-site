@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Project Gray: many small agents, one sharp answer</title>
+<meta name="description" content="Project Gray splits a big question into dozens of small ones, answers each with its own short-lived agent, checks the answers and keeps only the conclusions. Measured on real code review and bug fixing.">
+<link rel="canonical" href="https://gray.sparehr.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Project Gray">
+<meta property="og:title" content="Project Gray: many small agents, one sharp answer">
+<meta property="og:description" content="Project Gray splits a big question into dozens of small ones, answers each with its own short-lived agent, checks the answers and keeps only the conclusions. Measured on real code review and bug fixing.">
+<meta property="og:url" content="https://gray.sparehr.com/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one long sheet. A replay of a real fan-out opens the page, drawn to scale, then the method, the numbers, the limits. Grays carry the context; one cobalt marks an answer. */
+:root{
+  --paper:#e7e8ea; --sheet:#f2f3f4; --ink:#1c2025; --muted:#5a626b; --rule:#c6cbd1;
+  --thread:#7f8790; --answer:#2344c4; --refused:#b4472d; --soft:#d9dce0;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#15181c; --sheet:#1b1f24; --ink:#e5e7ea; --muted:#98a0a9; --rule:#2e343b;
+  --thread:#737b84; --answer:#8aa2ff; --refused:#e2826a; --soft:#252a30; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#15181c; --sheet:#1b1f24; --ink:#e5e7ea; --muted:#98a0a9; --rule:#2e343b;
+  --thread:#737b84; --answer:#8aa2ff; --refused:#e2826a; --soft:#252a30; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:1080px;margin:0 auto}
+.prose{max-width:66ch}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05}
+h1{font-size:clamp(52px,11vw,120px);font-weight:800;letter-spacing:-.03em}
+h2{font-size:clamp(28px,4.4vw,42px);font-weight:700;letter-spacing:-.015em}
+h3{font-size:19px;font-weight:700;letter-spacing:-.005em}
+p{margin:0}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+a{color:var(--answer)}
+header{display:grid;gap:14px;padding-block:56px 26px}
+.lede{font-size:clamp(19px,2.3vw,23px);line-height:1.45;max-width:34ch}
+.lede em{font-style:italic;color:var(--muted)}
+
+/* Replay */
+.stage{background:var(--sheet);border:1px solid var(--rule);border-radius:4px;display:grid;gap:0;overflow:hidden}
+.stage-top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--rule)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:3px;overflow:hidden}
+.seg button{font-family:var(--mono);font-size:13px;background:transparent;color:var(--muted);border:0;padding:7px 12px;cursor:pointer;border-right:1px solid var(--rule)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--sheet)}
+.seg button:focus-visible,.replay:focus-visible{outline:2px solid var(--answer);outline-offset:2px}
+.replay{font-family:var(--mono);font-size:13px;background:transparent;color:var(--ink);border:1px solid var(--rule);border-radius:3px;padding:7px 12px;cursor:pointer}
+.clock{font-family:var(--mono);font-size:13px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}
+.clock b{color:var(--ink);font-weight:500}
+.canvas-box{position:relative;width:100%;aspect-ratio:16/8.4;max-width:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage-foot{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px 24px;padding:14px 16px;border-top:1px solid var(--rule);align-items:start}
+.caption{font-size:15px;line-height:1.5;color:var(--muted);min-width:0}
+.caption strong{color:var(--ink);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:18px;height:2px;background:var(--thread);display:inline-block}
+.sw.a{height:8px;width:8px;border-radius:50%;background:var(--answer)}
+.sw.r{background:var(--refused);height:2px}
+.sw.g{width:8px;height:8px;border-radius:50%;background:var(--thread);opacity:.5}
+
+section{padding-block:64px 0;display:grid;gap:22px}
+.rule{border:0;border-top:1px solid var(--rule);margin:64px 0 0}
+
+/* Method */
+.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0;border-top:1px solid var(--ink)}
+.steps li{padding:16px 18px 18px 0;border-bottom:1px solid var(--rule);display:grid;gap:6px;align-content:start;min-width:0}
+.steps .n{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.steps p{font-size:15.5px;line-height:1.5;color:var(--muted)}
+
+/* Width table */
+.tbl-box{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:15px}
+th,td{text-align:right;padding:10px 12px;border-bottom:1px solid var(--rule);font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+th{font-weight:500;color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+td:first-child,th:first-child{text-align:left}
+td.note{font-family:var(--body);font-size:14.5px;color:var(--muted);text-align:left;white-space:normal;min-width:220px}
+.bad{color:var(--refused)}
+
+/* Pipeline cost bar */
+.cost{display:grid;gap:12px}
+.bar{display:flex;height:44px;border-radius:3px;overflow:hidden;border:1px solid var(--rule)}
+.bar div{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;color:var(--sheet);min-width:0;overflow:hidden;white-space:nowrap}
+.bar .s1{background:var(--ink)}
+.bar .s2{background:var(--answer)}
+.bar .s3{background:var(--thread)}
+.bar .s4{background:var(--muted)}
+.bar .s5{background:var(--rule);color:var(--ink)}
+.stage-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 28px}
+.stage-list div{display:grid;gap:4px;min-width:0}
+.stage-list b{font-family:var(--display);font-size:17px}
+.stage-list span{font-size:15px;color:var(--muted);line-height:1.45}
+.stage-list i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--ink)}
+.k{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+
+/* Figures */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px}
+.fig{display:grid;gap:6px;border-top:1px solid var(--ink);padding-top:14px;min-width:0}
+.fig .big{font-family:var(--display);font-weight:800;font-size:clamp(40px,6vw,58px);line-height:1;letter-spacing:-.02em}
+.fig .big small{font-size:.45em;font-weight:700;color:var(--muted);letter-spacing:0}
+.fig p{font-size:15.5px;color:var(--muted);line-height:1.5}
+.chart-box{overflow-x:auto}
+svg text{font-family:var(--mono)}
+
+.passes{margin-top:6px}
+.ribbon-box{aspect-ratio:16/6.2}
+.newc{color:var(--answer)!important}
+.dot-f,.dot-h{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--ink)}
+.dot-h{background:transparent;border:1.5px solid var(--ink)}
+.sw.blk{width:16px;height:8px;background:var(--ink);opacity:.18}
+.pass-bars{display:flex;gap:6px;align-items:flex-end;padding:12px 16px 4px;border-top:1px solid var(--rule);overflow-x:auto}
+.pass-bars button{flex:1 1 0;min-width:34px;background:transparent;border:0;padding:0 0 4px;cursor:pointer;display:grid;gap:4px;justify-items:stretch;font-family:var(--mono);font-size:11px;color:var(--muted);border-bottom:2px solid transparent}
+.pass-bars button[aria-current="true"]{border-bottom-color:var(--ink);color:var(--ink)}
+.pass-bars button:focus-visible{outline:2px solid var(--answer);outline-offset:2px}
+.pb-col{display:flex;flex-direction:column;justify-content:flex-end;height:64px}
+.pb-new{background:var(--answer)}
+.pb-again{background:var(--thread);opacity:.55}
+.pb-num{font-variant-numeric:tabular-nums}
+.pb-tag{font-size:10px;letter-spacing:.04em;text-transform:uppercase}
+.pb-tag.st{color:var(--answer)}
+@media (max-width:640px){.ribbon-box{aspect-ratio:1/1.05}}
+.gate{font-family:var(--mono);font-size:13px;line-height:1.55;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:12px 14px;margin:0;overflow-x:auto;white-space:pre;max-width:100%}
+.gate .ok{color:var(--answer)}
+.gate .no{color:var(--refused)}
+.gate .c{color:var(--muted)}
+.limits{list-style:none;padding:0;margin:0;display:grid;gap:0}
+.limits li{display:grid;grid-template-columns:minmax(0,14rem) minmax(0,1fr);gap:4px 24px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.limits b{font-family:var(--display);font-weight:700;font-size:17px}
+.limits span{color:var(--muted);font-size:16px}
+footer{padding-top:56px;font-size:14px;color:var(--muted);display:grid;gap:6px;max-width:72ch}
+
+@media (max-width:640px){
+  body{font-size:16px}
+  .canvas-box{aspect-ratio:1/1.05}
+  .stage-foot{grid-template-columns:1fr}
+  .limits li{grid-template-columns:1fr}
+  header{padding-block:36px 20px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<style>.sitenav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:18px;font-family:var(--mono,ui-monospace,monospace);font-size:13px}.sitenav a{text-decoration:none}.sitenav a:hover{text-decoration:underline}</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="sitenav" aria-label="Site"><a href="./">Project Gray</a><span><a href="kids.html">For kids</a> · <a href="https://sparehr.com/">Spare Hour</a></span></nav>
+  <header>
+    <div class="eyebrow">Project Gray · a way of working with Claude</div>
+    <h1>Project&nbsp;Gray</h1>
+    <p class="lede">Pull in a lot of context fast, use it, then let it go. <em>One question becomes dozens of small ones, each answered by its own short-lived agent, all at the same moment.</em></p>
+  </header>
+
+  <div class="stage" role="group" aria-labelledby="replay-title">
+    <div class="stage-top">
+      <div class="seg" role="group" aria-label="Choose a recorded wave">
+        <button type="button" id="w40" data-w="40" aria-pressed="false">40</button>
+        <button type="button" id="w80" data-w="80" aria-pressed="true">80</button>
+        <button type="button" id="w128" data-w="128" aria-pressed="false">128</button>
+      </div>
+      <div class="clock" aria-live="off">
+        <span>t = <b id="t">0.0</b> s</span>
+        <span>answers in <b id="got">0</b>/<b id="tot">80</b></span>
+        <span id="speed">real time</span>
+      </div>
+      <button type="button" class="replay" id="replay">Replay</button>
+    </div>
+    <div class="canvas-box"><canvas id="cv" role="img" aria-label="Replay of a recorded fan-out of agents. Each thread is one agent; its length is how long it ran."></canvas></div>
+    <div class="stage-foot">
+      <p class="caption" id="cap"><strong id="replay-title">A recorded wave, replayed to scale.</strong> Each thread is one agent. It leaves the conductor when launched and grows for exactly as long as that agent ran; the rings mark seconds. While it reads, it throws off gray: the files and pages it pulled in. When it finishes, the gray scatters and only a short answer, the blue dot, travels home.</p>
+      <div class="legend" aria-hidden="true">
+        <span><i class="sw"></i>agent working</span>
+        <span><i class="sw g"></i>context, then let go</span>
+        <span><i class="sw a"></i>answer</span>
+      </div>
+    </div>
+  </div>
+
+  <section aria-labelledby="h-how">
+    <div class="eyebrow">The idea</div>
+    <h2 id="h-how">Wide, short-lived, checked</h2>
+    <p class="prose">A conductor, the main Claude conversation, plans and checks but does not do the reading. The heavy work happens in many small agents that each answer one narrow question, run at the same moment, and are then thrown away. Their answers are checked before anything reaches a person, and only the short conclusions are kept. The conductor stays sharp because it never holds the raw material.</p>
+  </section>
+
+  <section aria-labelledby="h-width">
+    <div class="eyebrow">Width</div>
+    <h2 id="h-width">More agents cost more. They barely cost time.</h2>
+    <p class="prose">The replay above shows real waves from the project's records. Going from forty agents to well over a hundred adds seconds, not minutes: the job takes about as long as its slowest agent.</p>
+  </section>
+
+  <section aria-labelledby="h-code">
+    <div class="eyebrow">Put to work</div>
+    <h2 id="h-code">Reading code for bugs</h2>
+    <p class="prose">Gray's hardest job so far is code review. Many cheap agents read a codebase and report what looks wrong, and every finding has to survive independent checks before anyone sees it. The expensive model is kept for the few cases that stay unclear.</p>
+    <p class="mono" style="font-size:13px;color:var(--muted)">One fresh run: 20 findings, all confirmed real · $0.92 in total · about 3 cents per 1,000 lines</p>
+    <div class="figs">
+      <div class="fig"><div class="big">92<small>%</small></div><p>of the findings Gray's own checks confirmed were also called real when the strongest model reviewed all 48 of them. The few misses were low severity.</p></div>
+      <div class="fig"><div class="big">27<small> of 32</small></div><p>known bugs caught, on old pull requests where history shows the fix that came later. The reviewers were not told a bug was there.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-after">
+    <div class="eyebrow">After the scour</div>
+    <h2 id="h-after">What happened to the findings</h2>
+    <p class="prose">Gray reviewed a client codebase area by area, and the findings were filed as issues. Tallies as of 2026-12-10:</p>
+    <div class="figs">
+      <div class="fig"><div class="big">1,190</div><p>issues filed. 193 closed as fixed, 4 closed as not planned, 993 still open.</p></div>
+      <div class="fig"><div class="big">193<small> of 197</small></div><p>closed issues were real bugs that got fixed. The 4 others were closed as intended: an owner ruling, or a later plan that dropped the feature.</p></div>
+      <div class="fig"><div class="big">$0.05<small>–0.07</small></div><p>per distinct real bug found, across the later areas.</p></div>
+      <div class="fig"><div class="big">~all</div><p>of the production code has now been reviewed.</p></div>
+    </div>
+
+    <h3 style="margin-top:18px">Gray as a coder</h3>
+    <p class="prose">Gray also fixes the issues it files. Every fix comes with a test that proves it, and passes an independent check before a person reviews it. First, twelve small issues in a Python service, judged blind against a single strong-model agent:</p>
+    <div class="tbl-box">
+      <table>
+        <thead><tr><th>Run</th><th>Correct</th><th>Cost</th><th>Per fix</th></tr></thead>
+        <tbody>
+          <tr><td>Gray, run 1</td><td>11 of 12</td><td>$1.13</td><td>$0.10</td></tr>
+          <tr><td>Gray, run 2</td><td>12 of 12</td><td>$2.06</td><td>$0.17</td></tr>
+          <tr><td>Opus, single agent</td><td>12 of 12</td><td>$2.73</td><td>$0.23</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="prose">A blind grader judged every fix.</p>
+
+    <h3 style="margin-top:18px">Cheaper still</h3>
+    <p class="prose">The next run took ten filed issues in operations scripts, without calling the strongest model at all.</p>
+    <div class="figs">
+      <div class="fig"><div class="big">10<small> of 10</small></div><p>fixes passed every check.</p></div>
+      <div class="fig"><div class="big">$0.20</div><p>for the whole run, about 2 cents per accepted fix.</p></div>
+      <div class="fig"><div class="big">10<small> landed</small></div><p>on the codebase's main branch through its own review and CI, each as a pull request the owner approved. The full test suites matched the untouched code apart from the new tests.</p></div>
+    </div>
+    
+    <h3 style="margin-top:18px">Scoreboard: fixes Gray coded</h3>
+    <p class="prose">Counted from the fix runs and the codebase's own pull requests, so it updates with every wave. "Fixed" here means Gray wrote the fix and its test and the change is on the codebase's main branch, not just that the issue was closed.</p>
+    <!-- scoreboard:site -->
+<div class="figs">
+      <div class="fig"><div class="big">17<small> fixed</small></div><p>issues where Gray wrote the fix and its test, now on the codebase's main branch through 13 pull requests the owner approved.</p></div>
+      <div class="fig"><div class="big">12<small> in review</small></div><p>in 5 open pull requests waiting on the codebase's own CI and review.</p></div>
+      <div class="fig"><div class="big">0<small> reopened</small></div><p>issues that came back after a Gray fix landed. This is the number that says whether the fixes hold.</p></div>
+    </div>
+    <p class="prose" style="font-size:.9em">Scoreboard as of 2026-12-10: 2 waves, 18 of 19 fixes accepted, $0.99 in all.</p>
+<!-- /scoreboard:site -->
+  </section>
+
+  <section aria-labelledby="h-limits">
+    <div class="eyebrow">Limits</div>
+    <h2 id="h-limits">What it is not</h2>
+    <ul class="limits">
+      <li><b>Not instant</b><span>Each agent still takes about 8 seconds to start and read one thing. Fan-out buys breadth, not depth on one hard step.</span></li>
+      <li><b>Summaries lose detail</b><span>An agent cannot ask a follow-up, so what it is asked has to be complete.</span></li>
+      <li><b>Not everything splits</b><span>If step B needs step A's answer, they run in order, or Gray runs twice.</span></li>
+      <li><b>A wrong fact cancels a catch</b><span>In one test a single bad lookup about how a platform behaves hid a real bug.</span></li>
+    </ul>
+  </section>
+
+  <footer>
+    <div class="eyebrow">Sources</div>
+    <p>Every number here comes from the project's own records, November to December 2026, as of 2026-12-10. Issue counts come from the issue tracker's own labels. The replay above shows real waves, unedited apart from being sped up where noted. Client code and names stay out of both.</p>
+  </footer>
+</div>
+
+<script>
+const WAVES = {"40": [[0.0, 9.6], [0.0, 8.8], [0.07, 6.8], [0.09, 6.8], [0.09, 7.1], [0.1, 8.9], [0.11, 6.4], [0.12, 10.5], [0.12, 7.9], [0.13, 10.9], [0.13, 7.0], [0.13, 8.5], [0.13, 6.4], [0.14, 9.7], [0.14, 10.8], [0.14, 7.1], [0.14, 10.5], [0.14, 11.3], [0.15, 6.5], [0.15, 11.5], [0.15, 6.3], [0.15, 8.1], [0.15, 11.3], [0.15, 7.7], [0.16, 7.3], [0.16, 6.5], [0.16, 6.9], [0.16, 7.2], [0.16, 6.5], [0.16, 9.2], [0.16, 6.8], [0.16, 7.9], [0.16, 6.9], [0.17, 9.8], [0.17, 11.3], [0.17, 6.7], [0.17, 9.6], [0.17, 7.3], [0.18, 6.7], [0.18, 8.1]], "80": [[0.0, 12.0], [0.01, 13.1], [0.19, 10.4], [0.2, 9.1], [0.23, 11.3], [0.24, 13.0], [0.24, 11.9], [0.26, 8.6], [0.31, 10.9], [0.32, 9.8], [0.32, 10.5], [0.32, 11.4], [0.33, 11.5], [0.33, 10.8], [0.33, 9.7], [0.37, 11.0], [0.37, 9.7], [0.37, 12.6], [0.39, 13.6], [0.4, 9.4], [0.42, 11.6], [0.43, 9.0], [0.43, 11.6], [0.46, 14.0], [0.46, 10.1], [0.47, 10.9], [0.47, 13.5], [0.49, 15.0], [0.5, 10.8], [0.5, 9.0], [0.52, 11.3], [0.52, 10.8], [0.54, 13.6], [0.54, 10.6], [0.54, 8.2], [0.54, 8.0], [0.55, 12.4], [0.55, 9.6], [0.56, 8.5], [0.56, 8.5], [0.57, 14.8], [0.57, 9.9], [0.58, 8.7], [0.58, 13.7], [0.58, 10.8], [0.59, 11.1], [0.6, 9.9], [0.61, 9.3], [0.61, 9.7], [0.62, 12.4], [0.62, 12.4], [0.62, 8.8], [0.62, 10.0], [0.62, 12.3], [0.63, 8.9], [0.64, 7.8], [0.64, 8.3], [0.65, 11.0], [0.65, 9.6], [0.65, 10.1], [0.65, 9.4], [0.65, 12.8], [0.65, 12.5], [0.66, 14.4], [0.66, 11.3], [0.66, 10.7], [0.67, 10.5], [0.67, 9.1], [0.67, 9.4], [0.67, 8.8], [0.67, 9.9], [0.67, 9.9], [0.68, 8.8], [0.68, 11.4], [0.68, 10.3], [0.68, 9.5], [0.68, 9.1], [0.69, 12.4], [0.69, 11.3], [0.7, 10.0]], "128": [[0.0, 22.2], [0.2, 16.7], [0.21, 29.3], [0.21, 18.2], [0.26, 20.8], [0.29, 20.2], [0.29, 18.7], [0.35, 17.8], [0.35, 19.2], [0.39, 15.0], [0.39, 19.4], [0.44, 19.8], [0.49, 17.4], [0.49, 20.6], [0.5, 13.8], [0.56, 21.5], [0.61, 15.1], [0.63, 15.1], [0.63, 17.1], [0.64, 14.2], [0.64, 17.8], [0.64, 24.2], [0.65, 18.9], [0.66, 22.2], [0.66, 16.1], [0.72, 14.3], [0.75, 14.0], [0.76, 13.9], [0.76, 23.2], [0.81, 21.4], [0.82, 21.0], [0.82, 16.6], [0.83, 21.5], [0.84, 12.8], [0.85, 17.5], [0.85, 16.8], [0.87, 25.3], [0.88, 22.0], [0.9, 16.0], [0.9, 25.2], [0.9, 24.1], [0.91, 18.6], [0.91, 16.8], [0.93, 14.0], [0.94, 18.2], [0.95, 24.1], [0.96, 22.9], [0.96, 16.4], [0.96, 26.0], [0.98, 18.5], [0.99, 20.5], [0.99, 22.3], [1.01, 21.3], [1.01, 15.8], [1.02, 15.1], [1.03, 14.3], [1.03, 17.0], [1.03, 18.3], [1.04, 22.7], [1.04, 12.5], [1.05, 22.2], [1.06, 18.4], [1.06, 14.5], [1.06, 17.3], [1.07, 18.5], [1.08, 13.8], [1.08, 20.2], [1.09, 14.9], [1.09, 19.6], [1.1, 16.2], [1.1, 14.6], [1.11, 17.8], [1.11, 21.6], [1.11, 15.8], [1.14, 16.7], [1.15, 13.9], [1.15, 18.1], [1.15, 15.0], [1.16, 15.8], [1.16, 16.4], [1.16, 17.4], [1.17, 39.5], [1.18, 16.3], [1.18, 19.6], [1.18, 16.2], [1.18, 17.6], [1.18, 16.5], [1.18, 20.0], [1.19, 22.3], [1.19, 13.5], [1.2, 14.9], [1.2, 20.4], [1.2, 17.3], [1.2, 18.4], [1.21, 22.2], [1.21, 16.8], [1.21, 21.0], [1.21, 21.2], [1.22, 14.3], [1.22, 14.8], [1.22, 17.4], [1.23, 17.1], [1.23, 21.7], [1.23, 18.8], [1.23, 17.1], [1.23, 15.8], [1.23, 15.0], [1.23, 14.0], [1.24, 16.5], [1.24, 18.1], [1.24, 20.8], [1.24, 20.8], [1.24, 23.5], [1.24, 19.1], [1.24, 22.2], [1.25, 13.5], [1.25, 17.6], [1.25, 15.7], [1.26, 15.9], [1.26, 16.5], [1.26, 15.2], [1.27, 19.0], [1.27, 28.0], [1.27, 19.0], [1.28, 14.5], [1.28, 19.4], [1.28, 18.1], [1.28, 14.2]]};
+const $ = id => document.getElementById(id);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function stats(k){
+  const w = WAVES[k], ok = w.filter(x=>x[1]!==null);
+  const d = ok.map(x=>x[1]).sort((a,b)=>a-b);
+  const med = d.length%2 ? d[(d.length-1)/2] : (d[d.length/2-1]+d[d.length/2])/2;
+  return {n:w.length, ok:ok.length, refused:w.length-ok.length,
+    launch:Math.max(...w.map(x=>x[0])), med, last:Math.max(...ok.map(x=>x[0]+x[1]))};
+}
+
+// replay
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W=0,H=0,DPR=1, wave="80", t=0, rate=1, axis=15, lastFrame=0, holdUntil=0, particles=[], doneSet=new Set(), col={};
+function readColors(){const c=getComputedStyle(document.documentElement);
+  for(const k of ['ink','muted','rule','thread','answer','refused','sheet','soft']) col[k]=c.getPropertyValue('--'+k).trim();}
+function size(){const r=cv.getBoundingClientRect(); DPR=Math.min(devicePixelRatio||1,2);
+  W=r.width; H=r.height; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); ctx.setTransform(DPR,0,0,DPR,0,0);}
+function geom(){
+  const narrow = W < 560;
+  if(narrow) return {ox:W/2, oy:H-34, a0:Math.PI*1.08, a1:Math.PI*1.92, rx:W/2-18, ry:H-70, narrow};
+  return {ox:Math.max(46,W*.06), oy:H/2+6, a0:-Math.PI*.45, a1:Math.PI*.45, rx:W-Math.max(46,W*.06)-70, ry:H/2-34, narrow};
+}
+function pt(g,ang,r){return [g.ox+Math.cos(ang)*g.rx*r, g.oy+Math.sin(ang)*g.ry*r];}
+function setWave(k){
+  wave=k; const s=stats(k);
+  const end = s.last;
+  axis = end<=12 ? 12 : end<=16 ? 16 : end<=20 ? 20 : Math.ceil(end/5)*5;
+  rate = end>20 ? end/14 : 1;
+  $('tot').textContent = s.n;
+  $('speed').textContent = rate>1 ? `replayed at ${rate.toFixed(1)}×` : 'real time';
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.w===k?'true':'false'));
+  restart();
+}
+function restart(){t=0; particles=[]; doneSet=new Set(); holdUntil=0; lastFrame=0;}
+function spawn(x,y,n,spread,life,vx0=0,vy0=0){
+  for(let i=0;i<n;i++){ if(particles.length>2600) return;
+    particles.push({x:x+(Math.random()-.5)*spread, y:y+(Math.random()-.5)*spread,
+      vx:vx0+(Math.random()-.5)*22, vy:vy0+(Math.random()-.5)*22, life, age:0, r:Math.random()*1.4+.5});}
+}
+function draw(dtReal){
+  const g = geom(), w = WAVES[wave], n = w.length;
+  ctx.clearRect(0,0,W,H);
+  // time rings
+  ctx.lineWidth=1; ctx.font = '11px "JetBrains Mono", ui-monospace, monospace'; ctx.fillStyle=col.muted;
+  const step = axis<=20 ? 5 : 10;
+  for(let s=step; s<=axis; s+=step){
+    const r = s/axis; ctx.strokeStyle=col.rule; ctx.setLineDash([2,5]); ctx.beginPath();
+    for(let k=0;k<=60;k++){const a=g.a0+(g.a1-g.a0)*k/60; const [x,y]=pt(g,a,r); k?ctx.lineTo(x,y):ctx.moveTo(x,y);} ctx.stroke(); ctx.setLineDash([]);
+    const [lx,ly]=pt(g,g.a1,r); ctx.textAlign='center'; ctx.fillText(s+' s', lx+(g.narrow?14:0), ly+(g.narrow?-4:16));
+  }
+  // threads
+  let got=0;
+  for(let i=0;i<n;i++){
+    const [st,du] = w[i]; if(t<st) continue;
+    const ang = g.a0+(g.a1-g.a0)*(i+.5)/n;
+    if(du===null){ // refused
+      const r = Math.min((t-st), .9)/axis;
+      const [x,y]=pt(g,ang,Math.max(r,.025)); ctx.strokeStyle=col.refused; ctx.lineWidth=1.4;
+      ctx.beginPath(); ctx.moveTo(g.ox,g.oy); ctx.lineTo(x,y); ctx.stroke();
+      if(t-st>.9){ctx.beginPath(); ctx.moveTo(x-3,y-3); ctx.lineTo(x+3,y+3); ctx.moveTo(x+3,y-3); ctx.lineTo(x-3,y+3); ctx.stroke();}
+      continue;
+    }
+    const e = Math.min(t-st, du), r = e/axis, done = t>=st+du;
+    const [x,y] = pt(g,ang,r);
+    ctx.lineWidth = done ? .8 : 1.2;
+    ctx.strokeStyle = col.thread; ctx.globalAlpha = done ? .28 : .85;
+    ctx.beginPath(); ctx.moveTo(g.ox,g.oy); ctx.lineTo(x,y); ctx.stroke(); ctx.globalAlpha=1;
+    if(!done){
+      ctx.fillStyle=col.ink; ctx.beginPath(); ctx.arc(x,y,1.8,0,7); ctx.fill();
+      if(dtReal>0 && Math.random()<.55) spawn(x,y,1,6,1.6, Math.cos(ang)*6, Math.sin(ang)*6);
+    } else {
+      if(!doneSet.has(i)){ doneSet.add(i); if(dtReal>0){
+        for(let k=0;k<16;k++){const rr=Math.random()*r; const [px,py]=pt(g,ang,rr); spawn(px,py,1,4,2.2);} } }
+      const back = (t-(st+du))/0.9;
+      if(back<1){ const [bx,by]=pt(g,ang,r*(1-back)); ctx.fillStyle=col.answer; ctx.beginPath(); ctx.arc(bx,by,2.6,0,7); ctx.fill(); }
+      else got++;
+      ctx.fillStyle=col.answer; ctx.globalAlpha=.9; ctx.beginPath(); ctx.arc(x,y,1.3,0,7); ctx.fill(); ctx.globalAlpha=1;
+    }
+  }
+  // particles (context, let go)
+  ctx.fillStyle=col.thread;
+  for(let p of particles){ p.age+=dtReal; p.x+=p.vx*dtReal; p.y+=p.vy*dtReal; p.vx*=.985; p.vy*=.985;
+    const a = Math.max(0,1-p.age/p.life); ctx.globalAlpha=a*.55; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill(); }
+  ctx.globalAlpha=1; particles = particles.filter(p=>p.age<p.life);
+  // conductor
+  ctx.fillStyle=col.sheet; ctx.strokeStyle=col.ink; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(g.ox,g.oy,9,0,7); ctx.fill(); ctx.stroke();
+  const fill = got/n; ctx.fillStyle=col.answer; ctx.beginPath(); ctx.moveTo(g.ox,g.oy); ctx.arc(g.ox,g.oy,6,-Math.PI/2,-Math.PI/2+fill*Math.PI*2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle=col.ink; ctx.font='500 11px "JetBrains Mono", ui-monospace, monospace';
+  if(g.narrow){ctx.textAlign='center'; ctx.fillText('conductor', g.ox, g.oy+24);}
+  else {ctx.textAlign='left'; ctx.fillText('conductor', g.ox-34, g.oy+28);}
+  return got;
+}
+let lastGot=-1;
+function frame(ts){
+  const dtReal = lastFrame ? Math.min((ts-lastFrame)/1000, .05) : 0; lastFrame = ts;
+  const s = stats(wave), end = s.last + 1.2;
+  if(t < end){ t = Math.min(end, t + dtReal*rate); }
+  else if(!holdUntil){ holdUntil = ts + 3200; }
+  else if(ts > holdUntil){ restart(); }
+  const got = draw(dtReal);
+  $('t').textContent = Math.min(t, s.last).toFixed(1);
+  if(got!==lastGot){ $('got').textContent = got; lastGot=got; }
+  requestAnimationFrame(frame);
+}
+function still(){ const s=stats(wave); t=s.last+1.2; draw(0); $('t').textContent=s.last.toFixed(1); $('got').textContent=s.ok; }
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{setWave(b.dataset.w); if(reduce) still();}));
+$('replay').addEventListener('click',()=>{ restart(); if(reduce) still(); });
+addEventListener('resize',()=>{size(); particles=[]; if(reduce) still();});
+const mq = matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener?.('change',()=>{readColors(); if(reduce) still();});
+new MutationObserver(()=>{readColors(); if(reduce) still();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+readColors(); size(); setWave("80");
+if(reduce){ $('replay').hidden = true; still(); }
+else { still(); setTimeout(()=>{ restart(); requestAnimationFrame(frame); }, 900); }
+document.fonts?.ready.then(()=>{ if(reduce) still(); });
+</script>
+</body>
+</html>
