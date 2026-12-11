@@ -212,10 +212,10 @@ footer{padding-top:56px;font-size:14px;color:var(--muted);display:grid;gap:6px;m
   <section aria-labelledby="h-after">
     <div class="eyebrow">After the scour</div>
     <h2 id="h-after">What happened to the findings</h2>
-    <p class="prose">Gray reviewed a client codebase area by area, and the findings were filed as issues. Tallies as of 2026-12-10:</p>
+    <p class="prose">Gray reviewed a client codebase area by area, and the findings were filed as issues. Tallies as of 2026-12-11:</p>
     <div class="figs">
-      <div class="fig"><div class="big">1,190</div><p>issues filed. 193 closed as fixed, 4 closed as not planned, 993 still open.</p></div>
-      <div class="fig"><div class="big">193<small> of 197</small></div><p>closed issues were real bugs that got fixed. The 4 others were closed as intended: an owner ruling, or a later plan that dropped the feature.</p></div>
+      <div class="fig"><div class="big">1,190</div><p>issues filed. 301 closed as fixed, 4 closed as not planned, 885 still open.</p></div>
+      <div class="fig"><div class="big">301<small> of 305</small></div><p>closed issues were real bugs that got fixed. The 4 others were closed as intended: an owner ruling, or a later plan that dropped the feature.</p></div>
       <div class="fig"><div class="big">$0.05<small>–0.07</small></div><p>per distinct real bug found, across the later areas.</p></div>
       <div class="fig"><div class="big">~all</div><p>of the production code has now been reviewed.</p></div>
     </div>
@@ -243,14 +243,15 @@ footer{padding-top:56px;font-size:14px;color:var(--muted);display:grid;gap:6px;m
     </div>
     
     <h3 style="margin-top:18px">Scoreboard: fixes Gray coded</h3>
-    <p class="prose">Counted from the fix runs and the codebase's own pull requests, so it updates with every wave. "Fixed" here means Gray wrote the fix and its test and the change is on the codebase's main branch, not just that the issue was closed.</p>
+    <p class="prose">Counted from the fix runs and the codebase's own pull requests, so it updates with every wave. "Fixed" here means Gray wrote the fix and its test and the change is on the codebase's main branch, not just that the issue was closed. "In production" comes from the codebase's own deployment records: the fix is inside its newest successful production release.</p>
     <!-- scoreboard:site -->
 <div class="figs">
-      <div class="fig"><div class="big">17<small> fixed</small></div><p>issues where Gray wrote the fix and its test, now on the codebase's main branch through 13 pull requests the owner approved.</p></div>
-      <div class="fig"><div class="big">12<small> in review</small></div><p>in 5 open pull requests waiting on the codebase's own CI and review.</p></div>
+      <div class="fig"><div class="big">19<small> fixed</small></div><p>issues where Gray wrote the fix and its test, now on the codebase's main branch through 14 pull requests the owner approved.</p></div>
+      <div class="fig"><div class="big">19<small> in production</small></div><p>of those fixes are in the codebase's live production release.</p></div>
+      <div class="fig"><div class="big">15<small> in review</small></div><p>in 5 open pull requests waiting on the codebase's own CI and review.</p></div>
       <div class="fig"><div class="big">0<small> reopened</small></div><p>issues that came back after a Gray fix landed. This is the number that says whether the fixes hold.</p></div>
     </div>
-    <p class="prose" style="font-size:.9em">Scoreboard as of 2026-12-10: 2 waves, 18 of 19 fixes accepted, $0.99 in all.</p>
+    <p class="prose" style="font-size:.9em">Scoreboard as of 2026-12-11: 2 waves, 18 of 19 fixes accepted, $0.99 in all.</p>
 <!-- /scoreboard:site -->
   </section>
 
@@ -267,7 +268,7 @@ footer{padding-top:56px;font-size:14px;color:var(--muted);display:grid;gap:6px;m
 
   <footer>
     <div class="eyebrow">Sources</div>
-    <p>Every number here comes from the project's own records, November to December 2026, as of 2026-12-10. Issue counts come from the issue tracker's own labels. The replay above shows real waves, unedited apart from being sped up where noted. Client code and names stay out of both.</p>
+    <p>Every number here comes from the project's own records, November to December 2026, as of 2026-12-11. Issue counts come from the issue tracker's own labels. The replay above shows real waves, unedited apart from being sped up where noted. Client code and names stay out of both.</p>
   </footer>
 </div>
 
